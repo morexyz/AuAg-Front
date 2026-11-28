@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gnew — Setup (Ethereum Mainnet)</title>
+  <title>AuAg — Setup (Robinhood Chain)</title>
   <style>
     body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial; max-width: 980px; margin: 24px auto; padding: 0 14px; }
     h2 { margin: 0 0 8px; }
@@ -26,13 +26,13 @@
   </style>
 </head>
 <body>
-  <h2>Gnew — Setup</h2>
-  <div class="muted">No external libraries. Requires an EIP-1193 compatible wallet. Network: Ethereum Mainnet.</div>
-  <p class="warn">LIVE ETHEREUM MAINNET: Approvals and operator runs can move real PAXG/XAUt. Confirm the contract and wallet before signing.</p>
+  <h2>AuAg — Setup</h2>
+  <div class="muted">No external libraries. Requires an EIP-1193 compatible wallet. Network: Robinhood Chain.</div>
+  <p class="warn">LIVE ROBINHOOD CHAIN: Approvals and operator runs can move real GLD/SLV. Confirm the contract and wallet before signing.</p>
 
   <div class="box">
-    <label>Gnew Contract Address (Ethereum Mainnet)</label>
-    <input id="contract" value="0x22327bd71f063f05f478dc90ba4fd939200dc5bc" placeholder="Deployed Gnew contract address (0x...)" autocomplete="off">
+    <label>AuAg Contract Address (Robinhood Chain)</label>
+    <input id="contract" value="0x22327bd71f063f05f478dc90ba4fd939200dc5bc" placeholder="Deployed AuAg contract address (0x...)" autocomplete="off">
 
     <div class="row">
       <div>
@@ -77,46 +77,46 @@
   </div>
 
   <div class="row">
-    <!-- PAXG panel -->
+    <!-- GLD panel -->
     <div class="box" style="margin:0;">
-      <h3 style="margin:0 0 6px;">PAXG Approve</h3>
+      <h3 style="margin:0 0 6px;">GLD Approve</h3>
       <div class="muted">Token: <code id="paxgTokenLabel">-</code></div>
-      <label>PAXG token address</label>
-      <input id="paxg" value="0x45804880De22913dAFE09f4980848ECE6EcbAf78">
+      <label>GLD token address</label>
+      <input id="paxg" value="0xc9a981fee1f9dec688bb123ccdecc63d0debfc4e">
 
       <div class="warn">MAX is off by default. Enter a limited raw-unit amount before approval.</div>
       <div class="checkboxRow">
         <input type="checkbox" id="useMaxPaxg">
-        <label for="useMaxPaxg" style="margin:0;">Use MAX allowance (PAXG)</label>
+        <label for="useMaxPaxg" style="margin:0;">Use MAX allowance (GLD)</label>
       </div>
 
-      <label>Approve amount (raw units, PAXG)</label>
+      <label>Approve amount (raw units, GLD)</label>
       <input id="approveAmountPaxg" value="0">
-      <div class="muted">If MAX is enabled, amount is ignored. PAXG has 18 decimals (1 PAXG = 1,000,000,000,000,000,000 raw units).</div>
+      <div class="muted">If MAX is enabled, amount is ignored. GLD has 18 decimals (1 GLD = 1,000,000,000,000,000,000 raw units).</div>
 
-      <button class="secondary" id="approvePaxgBtn">Approve PAXG</button>
-      <button class="secondary" id="revokePaxgBtn">Revoke PAXG (approve 0)</button>
+      <button class="secondary" id="approvePaxgBtn">Approve GLD</button>
+      <button class="secondary" id="revokePaxgBtn">Revoke GLD (approve 0)</button>
     </div>
 
-    <!-- XAUt panel -->
+    <!-- SLV panel -->
     <div class="box" style="margin:0;">
-      <h3 style="margin:0 0 6px;">XAUt Approve</h3>
+      <h3 style="margin:0 0 6px;">SLV Approve</h3>
       <div class="muted">Token: <code id="xautTokenLabel">-</code></div>
-      <label>XAUt token address</label>
-      <input id="xaut" value="0x68749665FF8D2d112Fa859AA293F07A622782F38">
+      <label>SLV token address</label>
+      <input id="xaut" value="0x411efb0e7f985935daec3d4c3ebaea0d0ad7d89f">
 
       <div class="warn">MAX is off by default. Enter a limited raw-unit amount before approval.</div>
       <div class="checkboxRow">
         <input type="checkbox" id="useMaxXaut">
-        <label for="useMaxXaut" style="margin:0;">Use MAX allowance (XAUt)</label>
+        <label for="useMaxXaut" style="margin:0;">Use MAX allowance (SLV)</label>
       </div>
 
-      <label>Approve amount (raw units, XAUt)</label>
+      <label>Approve amount (raw units, SLV)</label>
       <input id="approveAmountXaut" value="0">
-      <div class="muted">If MAX is enabled, amount is ignored. XAUt has 6 decimals (1 XAUt = 1,000,000 raw units).</div>
+      <div class="muted">If MAX is enabled, amount is ignored. SLV has 18 decimals (1 SLV = 1,000,000,000,000,000,000 raw units).</div>
 
-      <button class="secondary" id="approveXautBtn">Approve XAUt</button>
-      <button class="secondary" id="revokeXautBtn">Revoke XAUt (approve 0)</button>
+      <button class="secondary" id="approveXautBtn">Approve SLV</button>
+      <button class="secondary" id="revokeXautBtn">Revoke SLV (approve 0)</button>
     </div>
   </div>
 
@@ -136,7 +136,7 @@
 
   <div class="box">
     <label>Log</label>
-    <pre id="log">[ready] Connect → Load Info → Approve (PAXG/XAUt) → Run(user)\n</pre>
+    <pre id="log">[ready] Connect → Load Info → Approve (GLD/SLV) → Run(user)\n</pre>
   </div>
 
 <script>
@@ -153,10 +153,10 @@
   const SEL_TOKEN2         = "0x25be124e"; // token2()
 
   const EXPECTED_CONTRACT = "0x22327bd71f063f05f478dc90ba4fd939200dc5bc";
-  const ETHEREUM_CHAIN_ID_HEX = "0x1"; // Ethereum Mainnet (chain ID 1)
-  const EXPECTED_PAXG = "0x45804880De22913dAFE09f4980848ECE6EcbAf78".toLowerCase();
-  const EXPECTED_XAUT = "0x68749665FF8D2d112Fa859AA293F07A622782F38".toLowerCase();
-  const EXPECTED_POOL = "0xc756BBA710d45647715079cE50aa16aab36deD42".toLowerCase();
+  const ROBINHOOD_CHAIN_ID_HEX = "0x1237"; // Robinhood Chain mainnet (chain ID 4663)
+  const EXPECTED_GLD = "0xc9a981fee1f9dec688bb123ccdecc63d0debfc4e".toLowerCase();
+  const EXPECTED_SLV = "0x411efb0e7f985935daec3d4c3ebaea0d0ad7d89f".toLowerCase();
+  const EXPECTED_POOL = "0x48abc7052509caf820c4c22559f08381f9afd823".toLowerCase();
 
   const logEl = document.getElementById("log");
   const walletEl = document.getElementById("wallet");
@@ -263,12 +263,12 @@
     walletEl.textContent = currentAccount;
 
     chainId = await ethereum.request({ method: "eth_chainId" });
-    chainEl.textContent = chainId + (chainId === ETHEREUM_CHAIN_ID_HEX ? " (Ethereum Mainnet OK)" : " (NOT Ethereum Mainnet)");
+    chainEl.textContent = chainId + (chainId === ROBINHOOD_CHAIN_ID_HEX ? " (Robinhood Chain OK)" : " (NOT Robinhood Chain)");
 
-    if (chainId !== ETHEREUM_CHAIN_ID_HEX) {
-      log("Warning: not on Ethereum Mainnet (chainId=0x1). Switch network in MetaMask.");
+    if (chainId !== ROBINHOOD_CHAIN_ID_HEX) {
+      log("Warning: not on Robinhood Chain (chainId=0x1237). Switch network in MetaMask.");
     } else {
-      log("Connected to Ethereum Mainnet.");
+      log("Connected to Robinhood Chain.");
     }
 
     // default runUser to current wallet if empty
@@ -283,32 +283,32 @@
     });
   }
 
-  async function requireEthereumMainnet() {
+  async function requireRobinhoodMainnet() {
     mustEth();
     const activeChain = await ethereum.request({ method: "eth_chainId" });
-    if (activeChain.toLowerCase() !== ETHEREUM_CHAIN_ID_HEX) {
-      throw new Error("Wrong network. Switch your wallet to Ethereum Mainnet before sending a transaction.");
+    if (activeChain.toLowerCase() !== ROBINHOOD_CHAIN_ID_HEX) {
+      throw new Error("Wrong network. Switch your wallet to Robinhood Chain before sending a transaction.");
     }
   }
 
-  async function assertGnewContract() {
-    await requireEthereumMainnet();
+  async function assertAuAgContract() {
+    await requireRobinhoodMainnet();
     const c = normAddr(contractIn.value);
-    if (c.toLowerCase() !== EXPECTED_CONTRACT) throw new Error("Unexpected Gnew contract address. Restore the deployed Ethereum contract address.");
+    if (c.toLowerCase() !== EXPECTED_CONTRACT) throw new Error("Unexpected AuAg contract address. Restore the deployed Robinhood Chain contract address.");
     const code = await ethereum.request({ method: "eth_getCode", params: [c, "latest"] });
-    if (!code || code === "0x") throw new Error("No deployed contract at this address on Ethereum Mainnet.");
+    if (!code || code === "0x") throw new Error("No deployed contract at this address on Robinhood Chain.");
     const [paxg, xaut, pool] = await Promise.all([
       ethCall(c, SEL_TOKEN1), ethCall(c, SEL_TOKEN2), ethCall(c, SEL_POOL)
     ]);
-    if (decodeAddress(paxg, 0).toLowerCase() !== EXPECTED_PAXG ||
-        decodeAddress(xaut, 0).toLowerCase() !== EXPECTED_XAUT ||
+    if (decodeAddress(paxg, 0).toLowerCase() !== EXPECTED_GLD ||
+        decodeAddress(xaut, 0).toLowerCase() !== EXPECTED_SLV ||
         decodeAddress(pool, 0).toLowerCase() !== EXPECTED_POOL) {
-      throw new Error("Gnew contract token/pool configuration does not match the expected Ethereum addresses.");
+      throw new Error("AuAg contract token/pool configuration does not match the expected Robinhood Chain addresses.");
     }
   }
 
   async function sendTx(tx) {
-    await requireEthereumMainnet();
+    await requireRobinhoodMainnet();
     const hash = await ethereum.request({ method: "eth_sendTransaction", params: [tx] });
     log("Tx sent: " + hash);
     log("Wait for confirmation in wallet / explorer.");
@@ -324,7 +324,7 @@
 
   async function doApproveToken(tokenAddr, label, maxEnabled, amountInputEl) {
     if (!currentAccount) await connect();
-    await assertGnewContract();
+    await assertAuAgContract();
     const token = normAddr(tokenAddr);
     const spender = normAddr(contractIn.value);
     const amount = amountFor(maxEnabled, amountInputEl);
@@ -336,7 +336,7 @@
 
   async function doRevokeToken(tokenAddr, label) {
     if (!currentAccount) await connect();
-    await assertGnewContract();
+    await assertAuAgContract();
     const token = normAddr(tokenAddr);
     const spender = normAddr(contractIn.value);
     const data = encodeApprove(spender, 0n);
@@ -346,7 +346,7 @@
   }
 
   async function loadInfo() {
-    await assertGnewContract();
+    await assertAuAgContract();
     const c = normAddr(contractIn.value);
 
     const ownerRes = await ethCall(c, SEL_OWNER);
@@ -378,7 +378,7 @@
 
   async function doRun() {
     if (!currentAccount) await connect();
-    await assertGnewContract();
+    await assertAuAgContract();
     const c = normAddr(contractIn.value);
     const user = normAddr(runUserEl.value);
     const data = encodeAddressArg(SEL_RUN, user);
@@ -417,22 +417,22 @@
   };
 
   document.getElementById("approvePaxgBtn").onclick = async () => {
-    try { await doApproveToken(paxgIn.value, "PAXG", useMaxPaxgEl.checked, approveAmountPaxgEl); }
+    try { await doApproveToken(paxgIn.value, "GLD", useMaxPaxgEl.checked, approveAmountPaxgEl); }
     catch (e) { log("ERROR: " + (e?.message || e)); }
   };
 
   document.getElementById("approveXautBtn").onclick = async () => {
-    try { await doApproveToken(xautIn.value, "XAUt", useMaxXautEl.checked, approveAmountXautEl); }
+    try { await doApproveToken(xautIn.value, "SLV", useMaxXautEl.checked, approveAmountXautEl); }
     catch (e) { log("ERROR: " + (e?.message || e)); }
   };
 
   document.getElementById("revokePaxgBtn").onclick = async () => {
-    try { await doRevokeToken(paxgIn.value, "PAXG"); }
+    try { await doRevokeToken(paxgIn.value, "GLD"); }
     catch (e) { log("ERROR: " + (e?.message || e)); }
   };
 
   document.getElementById("revokeXautBtn").onclick = async () => {
-    try { await doRevokeToken(xautIn.value, "XAUt"); }
+    try { await doRevokeToken(xautIn.value, "SLV"); }
     catch (e) { log("ERROR: " + (e?.message || e)); }
   };
 
@@ -457,13 +457,13 @@
     });
     window.ethereum.on("chainChanged", (cid) => {
       chainId = cid;
-      chainEl.textContent = chainId + (chainId === ETHEREUM_CHAIN_ID_HEX ? " (Ethereum Mainnet OK)" : " (NOT Ethereum Mainnet)");
+      chainEl.textContent = chainId + (chainId === ROBINHOOD_CHAIN_ID_HEX ? " (Robinhood Chain OK)" : " (NOT Robinhood Chain)");
       log("chainChanged: " + cid);
     });
   }
 
   updateTokenLabels();
-  log("Ready. Connect → Load Info → Approve (PAXG/XAUt) → Run(user)");
+  log("Ready. Connect → Load Info → Approve (GLD/SLV) → Run(user)");
 })();
 </script>
 
