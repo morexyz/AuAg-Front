@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Gnew — On-chain Dashboard (Ethereum Mainnet)</title>
+  <title>AuAg — On-chain Dashboard (Robinhood Chain)</title>
   <style>
     body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial; max-width: 1180px; margin: 22px auto; padding: 0 14px; }
     h2 { margin: 0 0 8px; }
@@ -36,19 +36,19 @@
   </style>
 </head>
 <body>
-  <h2>Gnew — On-chain Dashboard</h2>
+  <h2>AuAg — On-chain Dashboard</h2>
   <div class="muted">
     Pure on-chain history via <code>eth_getLogs</code>. No external libraries. IPFS-friendly.
-    Requires an EIP-1193 wallet. Network: Ethereum Mainnet.
+    Requires an EIP-1193 wallet. Network: Robinhood Chain.
   </div>
 
-  <p class="warn">LIVE ETHEREUM MAINNET: This dashboard is read-only. Confirm the Gnew contract and network before loading history.</p>
+  <p class="warn">LIVE ROBINHOOD CHAIN: This dashboard is read-only. Confirm the AuAg contract and network before loading history.</p>
 
   <div class="box">
     <div class="row">
       <div class="col">
-        <label>Gnew Contract Address (Ethereum Mainnet)</label>
-        <input id="runner" value="0x22327bd71f063f05f478dc90ba4fd939200dc5bc" placeholder="Verified deployed Gnew contract (0x...)" autocomplete="off" />
+        <label>AuAg Contract Address (Robinhood Chain)</label>
+        <input id="runner" value="0x22327bd71f063f05f478dc90ba4fd939200dc5bc" placeholder="Verified deployed AuAg contract (0x...)" autocomplete="off" />
       </div>
       <div class="col">
         <label>User Address (portfolio wallet)</label>
@@ -58,20 +58,20 @@
 
     <div class="row">
       <div class="col">
-        <label>PAXG (token1, 18 decimals) address</label>
-        <input id="token1" value="0x45804880De22913dAFE09f4980848ECE6EcbAf78" />
+        <label>GLD (token1, 18 decimals) address</label>
+        <input id="token1" value="0xc9a981fee1f9dec688bb123ccdecc63d0debfc4e" />
       </div>
       <div class="col">
-        <label>XAUt (token2, 6 decimals) address</label>
-        <input id="token2" value="0x68749665FF8D2d112Fa859AA293F07A622782F38" />
+        <label>SLV (token2, 18 decimals) address</label>
+        <input id="token2" value="0x411efb0e7f985935daec3d4c3ebaea0d0ad7d89f" />
       </div>
     </div>
 
     <div class="row">
       <div class="col">
         <label>From Block (scan start)</label>
-        <input id="fromBlock" value="26334656" placeholder="Gnew contract deployment block" />
-        <div class="small">Required: deployment block of the verified Gnew contract (avoid scanning Ethereum from genesis).</div>
+        <input id="fromBlock" value="124700264" placeholder="AuAg contract deployment block" />
+        <div class="small">Required: deployment block of the verified AuAg contract (avoid scanning Robinhood Chain from genesis).</div>
       </div>
       <div class="col">
         <label>Initial Chunk Size (blocks)</label>
@@ -126,17 +126,17 @@
 
   <div class="row">
     <div class="col box">
-      <h3>Balance Over Time (PAXG / XAUt)</h3>
+      <h3>Balance Over Time (GLD / SLV)</h3>
       <div class="muted">Auto-scaled Y-axis (zoom) so small changes are visible (no “flat line” effect).</div>
       <canvas id="cBalances"></canvas>
       <div class="cards">
         <div class="card">
-          <div class="small">PAXG Change</div>
+          <div class="small">GLD Change</div>
           <div class="big" id="paxgDelta">-</div>
           <div class="small" id="paxgPct">-</div>
         </div>
         <div class="card">
-          <div class="small">XAUt Change</div>
+          <div class="small">SLV Change</div>
           <div class="big" id="xautDelta">-</div>
           <div class="small" id="xautPct">-</div>
         </div>
@@ -145,7 +145,7 @@
 
     <div class="col box">
       <h3>Combined Token Units (Nominal, NOT Value)</h3>
-      <div class="muted">Simple count = PAXG units + XAUt units. NOT a USD valuation, measured gold weight, investment return or profit. Tokens may have different market values. Percent change is relative to the first Equalize snapshot.</div>
+      <div class="muted">Simple count = GLD units + SLV units. NOT a USD valuation, measured gold weight, investment return or profit. Tokens may have different market values. Percent change is relative to the first Equalize snapshot.</div>
       <canvas id="cValue"></canvas>
       <div class="cards">
         <div class="card">
@@ -156,7 +156,7 @@
         <div class="card">
           <div class="small">Last Nominal Units</div>
           <div class="big" id="valLast">-</div>
-          <div class="small">Units: nominal PAXG + XAUt token counts (not USD)</div>
+          <div class="small">Units: nominal GLD + SLV token counts (not USD)</div>
         </div>
       </div>
     </div>
@@ -211,11 +211,11 @@
   // ============================================================
   // Constants
   // ============================================================
-  const ETHEREUM_CHAIN_ID_HEX = "0x1";
+  const ETHEREUM_CHAIN_ID_HEX = "0x1237";
   const EXPECTED_CONTRACT = "0x22327bd71f063f05f478dc90ba4fd939200dc5bc";
-  const EXPECTED_PAXG = "0x45804880De22913dAFE09f4980848ECE6EcbAf78".toLowerCase();
-  const EXPECTED_XAUT = "0x68749665FF8D2d112Fa859AA293F07A622782F38".toLowerCase();
-  const EXPECTED_POOL = "0xc756BBA710d45647715079cE50aa16aab36deD42".toLowerCase();
+  const EXPECTED_PAXG = "0xc9a981fee1f9dec688bb123ccdecc63d0debfc4e".toLowerCase();
+  const EXPECTED_XAUT = "0x411efb0e7f985935daec3d4c3ebaea0d0ad7d89f".toLowerCase();
+  const EXPECTED_POOL = "0x48abc7052509caf820c4c22559f08381f9afd823".toLowerCase();
 
   // Function selectors
   const SEL_OWNER    = "0x8da5cb5b"; // owner()
@@ -411,8 +411,8 @@
 
   async function ensureEthereum() {
     chainId = (await rpc("eth_chainId", [])).toLowerCase();
-    chainEl.textContent = chainId + (chainId === ETHEREUM_CHAIN_ID_HEX ? " (Ethereum Mainnet OK)" : " (NOT Ethereum Mainnet)");
-    if (chainId !== ETHEREUM_CHAIN_ID_HEX) throw new Error("Switch the wallet to Ethereum Mainnet (chain ID 1).");
+    chainEl.textContent = chainId + (chainId === ETHEREUM_CHAIN_ID_HEX ? " (Robinhood Chain OK)" : " (NOT Robinhood Chain)");
+    if (chainId !== ETHEREUM_CHAIN_ID_HEX) throw new Error("Switch the wallet to Robinhood Chain (chain ID 4663).");
   }
 
   async function connect() {
@@ -426,9 +426,9 @@
   }
 
   async function validateGnewContract(runner, token1, token2) {
-    if (runner !== EXPECTED_CONTRACT) throw new Error("Unexpected Gnew contract address. Restore the deployed Ethereum contract address.");
+    if (runner !== EXPECTED_CONTRACT) throw new Error("Unexpected AuAg contract address. Restore the deployed Robinhood Chain contract address.");
     if (token1 !== EXPECTED_PAXG || token2 !== EXPECTED_XAUT) {
-      throw new Error("Gnew token addresses must be PAXG (token1) and XAUt (token2).");
+      throw new Error("AuAg token addresses must be GLD (token1) and SLV (token2).");
     }
     const [t1, t2, pool] = await Promise.all([
       ethCall(runner, SEL_TOKEN1), ethCall(runner, SEL_TOKEN2), ethCall(runner, SEL_POOL)
@@ -436,7 +436,7 @@
     if (decodeAddressFromCall(t1).toLowerCase() !== EXPECTED_PAXG ||
         decodeAddressFromCall(t2).toLowerCase() !== EXPECTED_XAUT ||
         decodeAddressFromCall(pool).toLowerCase() !== EXPECTED_POOL) {
-      throw new Error("Contract token1/token2/pool do not match the expected Gnew configuration.");
+      throw new Error("Contract token1/token2/pool do not match the expected AuAg configuration.");
     }
   }
 
@@ -757,7 +757,7 @@
     const token2 = normAddr(token2El.value);
 
     const fromBlockRaw = fromBlockEl.value.trim();
-    if (!/^\d+$/.test(fromBlockRaw)) throw new Error("Enter the Gnew contract deployment block before scanning.");
+    if (!/^\d+$/.test(fromBlockRaw)) throw new Error("Enter the AuAg contract deployment block before scanning.");
     const fromBlock = Number(fromBlockRaw);
     if (!Number.isSafeInteger(fromBlock) || fromBlock <= 0) throw new Error("From Block must be a positive deployment block number.");
 
@@ -773,12 +773,12 @@
     // Read token decimals
     setProgress(1, "reading token decimals...");
     const [dec1, dec2] = await Promise.all([readDecimals(token1), readDecimals(token2)]);
-    if (dec1 !== 18 || dec2 !== 6) throw new Error("Unexpected decimals: PAXG must be 18 and XAUt must be 6.");
+    if (dec1 !== 18 || dec2 !== 18) throw new Error("Unexpected decimals: GLD must be 18 and SLV must be 18.");
 
     // Determine latest block
     setProgress(2, "getting latest block...");
     const latestBlock = await getBlockNumber();
-    if (fromBlock > latestBlock) throw new Error("Deployment block cannot exceed the latest Ethereum block.");
+    if (fromBlock > latestBlock) throw new Error("Deployment block cannot exceed the latest Robinhood Chain block.");
 
     // Fetch logs for runner+user+our topics, chunked
     setProgress(3, "scanning logs (eth_getLogs)...");
@@ -1080,13 +1080,13 @@
     // ============================================================
     setProgress(90, "rendering charts...");
     const balSeries = [
-      { name: "PAXG", color: "#1f77b4", points: points.map(p => ({ x: p.timeMs, y: p.paxg })) },
-      { name: "XAUt", color: "#2ca02c", points: points.map(p => ({ x: p.timeMs, y: p.xaut })) },
+      { name: "GLD", color: "#1f77b4", points: points.map(p => ({ x: p.timeMs, y: p.paxg })) },
+      { name: "SLV", color: "#2ca02c", points: points.map(p => ({ x: p.timeMs, y: p.xaut })) },
     ];
     drawLineChart(cBalances, balSeries, 6);
 
     drawLineChart(cValue, [
-      { name: "Nominal PAXG+XAUt", color: "#ff7a00", points: points.map(p => ({ x: p.timeMs, y: p.value })) }
+      { name: "Nominal GLD+SLV", color: "#ff7a00", points: points.map(p => ({ x: p.timeMs, y: p.value })) }
     ], 6);
 
     const reasonLabels = reasonItems.length ? reasonItems.map(x => x[0]) : ["No NoSwap"];
@@ -1105,7 +1105,7 @@
     // ============================================================
     setProgress(94, "rendering table...");
     tbody.innerHTML = "";
-    const explorerBase = "https://etherscan.io/tx/";
+    const explorerBase = "https://robinhoodchain.blockscout.com/tx/";
 
     function shortHash(h) { return h ? (h.slice(0, 10) + "…" + h.slice(-8)) : "-"; }
 
@@ -1118,8 +1118,8 @@
       if (e.type === "NOSWAP") {
         detail = `reason=${e.reasonName}`;
       } else if (e.type === "OK") {
-        const sold = e.soldToken1 ? "PAXG" : "XAUt";
-        const bought = e.soldToken1 ? "XAUt" : "PAXG";
+        const sold = e.soldToken1 ? "GLD" : "SLV";
+        const bought = e.soldToken1 ? "SLV" : "GLD";
         const soldDecimals = e.soldToken1 ? dec1 : dec2;
         const boughtDecimals = e.soldToken1 ? dec2 : dec1;
         detail = `requested ${formatTokenAmount(e.amountIn, soldDecimals)} ${sold} | output ${formatTokenAmount(e.amountOut, boughtDecimals)} ${bought}`;
@@ -1199,7 +1199,7 @@
     });
     window.ethereum.on("chainChanged", (cid) => {
       chainId = cid;
-      chainEl.textContent = chainId + (chainId === ETHEREUM_CHAIN_ID_HEX ? " (Ethereum Mainnet OK)" : " (NOT Ethereum Mainnet)");
+      chainEl.textContent = chainId + (chainId === ETHEREUM_CHAIN_ID_HEX ? " (Robinhood Chain OK)" : " (NOT Robinhood Chain)");
       log("chainChanged: " + cid);
     });
   }
