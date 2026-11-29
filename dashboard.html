@@ -149,19 +149,19 @@
     </div>
 
     <div class="col box">
-      <h3>Combined Token Units (Nominal, NOT Value)</h3>
-      <div class="muted">Simple count = GLD units + SLV units. NOT a USD valuation, measured gold weight, investment return or profit. Tokens may have different market values. Percent change is relative to the first Equalize snapshot.</div>
+      <h3>Combination Growth (%)</h3>
+      <div class="muted">Nominal combination growth calculated from GLD/SLV balances and the reported SLV-per-GLD price, using the same formula as the Rebalance table. Not USD profit or investment ROI.</div>
       <canvas id="cValue"></canvas>
       <div class="cards">
         <div class="card">
-          <div class="small">Nominal Unit Change</div>
+          <div class="small">Growth Change</div>
           <div class="big" id="valDelta">-</div>
           <div class="small" id="valPct">-</div>
         </div>
         <div class="card">
-          <div class="small">Last Nominal Units</div>
+          <div class="small">Latest Combination Growth</div>
           <div class="big" id="valLast">-</div>
-          <div class="small">Units: nominal GLD + SLV token counts (not USD)</div>
+          <div class="small">Nominal growth metric (%) — not investment ROI</div>
         </div>
       </div>
     </div>
@@ -553,7 +553,7 @@
     return { min: min - pad, max: max + pad };
   }
 
-  function drawLineChart(canvas, seriesList, yFixed=6) {
+  function drawLineChart(canvas, seriesList, yFixed=6, ySuffix="") {
     resizeCanvasToCSS(canvas);
     const ctx = canvas.getContext("2d");
     const W = canvas.width, H = canvas.height;
@@ -601,7 +601,7 @@
     for (let i=0;i<=gridY;i++){
       const v = yMax - (i/gridY)*(yMax-yMin);
       const y = pad.t + (i/gridY)*plotH;
-      ctx.fillText(v.toFixed(yFixed), 6, y+4);
+      ctx.fillText(v.toFixed(yFixed) + ySuffix, 6, y+4);
     }
 
     // x labels
@@ -772,6 +772,34 @@
     return null;
   }
 
+  // Shared metrics for the Rebalance table and Combination Growth chart
+  function calculateCombinationMetrics(p, g, s, p0, baseline, canCalculate) {
+    const validBalances = Number.isFinite(g) && Number.isFinite(s);
+    const validPrice = canCalculate && Number.isFinite(p) && p > 0;
+    const denominator = validPrice ? p0 + p : null;
+    const rebalanceG = validBalances && validPrice && Number.isFinite(denominator) && denominator > 0
+      ? (p * g + s) / denominator : null;
+    const rebalanceS = Number.isFinite(rebalanceG) ? p0 * rebalanceG : null;
+    const growth = Number.isFinite(rebalanceG) && Number.isFinite(rebalanceS)
+      ? 100 * ((rebalanceG + rebalanceS) - baseline) / baseline : null;
+    return { rebalanceG, rebalanceS, growth };
+  }
+
+  function getCombinationGrowthPoints(points, dec2) {
+    if (!points.length) return [];
+    const first = points[0];
+    const p0 = first.entry.P_now === undefined ? null : Number(first.entry.P_now) / (10 ** dec2);
+    const baseline = first.paxg + first.xaut;
+    const canCalculate = Number.isFinite(p0) && p0 > 0 &&
+      Number.isFinite(first.paxg) && Number.isFinite(first.xaut) &&
+      Number.isFinite(baseline) && baseline > 0;
+    return points.map(pt => {
+      const p = pt.entry.P_now === undefined ? null : Number(pt.entry.P_now) / (10 ** dec2);
+      const { growth } = calculateCombinationMetrics(p, pt.paxg, pt.xaut, p0, baseline, canCalculate);
+      return { x: pt.timeMs, y: growth };
+    }).filter(pt => Number.isFinite(pt.x) && Number.isFinite(pt.y));
+  }
+
   // ============================================================
   // Rebalance table (uses already-loaded history points only)
   // ============================================================
@@ -818,13 +846,7 @@
       const validBalances = Number.isFinite(row.g) && Number.isFinite(row.s);
       const deltaG = validBalances && Number.isFinite(g0) ? row.g - g0 : null;
       const deltaS = validBalances && Number.isFinite(s0) ? row.s - s0 : null;
-      const validPrice = canCalculate && Number.isFinite(row.p) && row.p > 0;
-      const denominator = validPrice ? p0 + row.p : null;
-      const rebalanceG = validBalances && validPrice && Number.isFinite(denominator) && denominator > 0
-        ? (row.p * row.g + row.s) / denominator : null;
-      const rebalanceS = Number.isFinite(rebalanceG) ? p0 * rebalanceG : null;
-      const growth = Number.isFinite(rebalanceG) && Number.isFinite(rebalanceS)
-        ? 100 * ((rebalanceG + rebalanceS) - baseline) / baseline : null;
+      const { rebalanceG, rebalanceS, growth } = calculateCombinationMetrics(row.p, row.g, row.s, p0, baseline, canCalculate);
 
       const tr = document.createElement("tr");
       if (row.index !== 0 && Number.isFinite(growth)) {
@@ -872,6 +894,9 @@
     rebalanceTbody.innerHTML = "";
     initialGldBalanceEl.textContent = "-";
     initialSlvBalanceEl.textContent = "-";
+    valDeltaEl.textContent = "-";
+    valPctEl.textContent = "-";
+    valLastEl.textContent = "-";
 
     const runner = normAddr(runnerEl.value);
     const token1 = normAddr(token1El.value);
@@ -1168,20 +1193,21 @@
 
     const dPaxg = last.paxg - base.paxg;
     const dXaut = last.xaut - base.xaut;
-    const dVal  = last.value - base.value;
+    const growthPoints = getCombinationGrowthPoints(points, dec2);
+    const firstGrowth = growthPoints[0]?.y;
+    const lastGrowth = growthPoints[growthPoints.length - 1]?.y;
 
     paxgDeltaEl.textContent = fmt(dPaxg, 12);
     xautDeltaEl.textContent = fmt(dXaut, 6);
-    valDeltaEl.textContent  = fmt(dVal, 6);
-    valLastEl.textContent   = fmt(last.value, 6);
+    valDeltaEl.textContent = growthPoints.length ? fmt(lastGrowth - firstGrowth, 4) + " pp" : "-";
+    valLastEl.textContent = growthPoints.length ? fmt(lastGrowth, 4) + "%" : "-";
 
     const pPaxg = pctChange(base.paxg, last.paxg);
     const pXaut = pctChange(base.xaut, last.xaut);
-    const pVal  = pctChange(base.value, last.value);
 
     paxgPctEl.textContent = pPaxg === null ? "Δ%: -" : `Δ%: ${fmt(pPaxg, 2)}%`;
     xautPctEl.textContent = pXaut === null ? "Δ%: -" : `Δ%: ${fmt(pXaut, 2)}%`;
-    valPctEl.textContent  = pVal  === null ? "Δ%: -" : `Δ%: ${fmt(pVal, 2)}%`;
+    valPctEl.textContent = growthPoints.length ? "Latest − first valid growth (pp)" : "No valid growth data";
 
     // ============================================================
     // Top NoSwap Reasons (from events, from first equalize onward)
@@ -1206,9 +1232,14 @@
     ];
     drawLineChart(cBalances, balSeries, 6);
 
-    drawLineChart(cValue, [
-      { name: "Nominal GLD+SLV", color: "#ff7a00", points: points.map(p => ({ x: p.timeMs, y: p.value })) }
-    ], 6);
+    if (growthPoints.length) {
+      drawLineChart(cValue, [
+        { name: "Combination Growth (%)", color: "#ff7a00", points: growthPoints }
+      ], 2, "%");
+    } else {
+      resizeCanvasToCSS(cValue);
+      cValue.getContext("2d").clearRect(0, 0, cValue.width, cValue.height);
+    }
 
     const reasonLabels = reasonItems.length ? reasonItems.map(x => x[0]) : ["No NoSwap"];
     const reasonVals = reasonItems.length ? reasonItems.map(x => x[1]) : [0];
