@@ -169,6 +169,19 @@
 
   <div class="row">
     <div class="col box">
+      <h3>Rebalance Over Time (GLD / SLV)</h3>
+      <div class="muted">Calculated from the Rebalance table; GLD and SLV token units. Dotted blue/green lines distinguish rebalance from actual balances.</div>
+      <canvas id="cRebalance"></canvas>
+    </div>
+    <div class="col box">
+      <h3>Price Over Time (SLV per GLD)</h3>
+      <div class="muted">Y-axis: SLV per GLD | X-axis: event time (UTC). Contract-reported P_now, not a USD market quote.</div>
+      <canvas id="cPrice"></canvas>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col box">
       <h3>Top NoSwap Reasons</h3>
       <div class="muted">Computed from on-chain events <code>RunNoSwap</code> (from first Equalize → latest Run).</div>
       <canvas id="cReasons"></canvas>
@@ -316,6 +329,8 @@
 
   const cBalances = document.getElementById("cBalances");
   const cValue = document.getElementById("cValue");
+  const cRebalance = document.getElementById("cRebalance");
+  const cPrice = document.getElementById("cPrice");
   const cReasons = document.getElementById("cReasons");
   const cFees = document.getElementById("cFees");
 
@@ -626,7 +641,13 @@
         if (!started) { ctx.moveTo(x,y); started = true; }
         else ctx.lineTo(x,y);
       }
+      if (s.dotted) {
+        ctx.save();
+        ctx.setLineDash([1, 4]);
+        ctx.lineCap = "round";
+      }
       ctx.stroke();
+      if (s.dotted) ctx.restore();
 
       ctx.fillStyle = s.color;
       for (const p of s.points) {
@@ -641,8 +662,21 @@
     ctx.font = "13px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial";
     let off = 0;
     for (const s of seriesList) {
-      ctx.fillStyle = s.color;
-      ctx.fillRect(lx + off, ly, 10, 10);
+      if (s.dotted) {
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([1, 4]);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(lx + off, ly + 5);
+        ctx.lineTo(lx + off + 10, ly + 5);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = s.color;
+        ctx.fillRect(lx + off, ly, 10, 10);
+      }
       ctx.fillStyle = "#111";
       ctx.fillText(s.name, lx + off + 14, ly + 10);
       off += ctx.measureText(s.name).width + 36;
@@ -798,6 +832,33 @@
       const { growth } = calculateCombinationMetrics(p, pt.paxg, pt.xaut, p0, baseline, canCalculate);
       return { x: pt.timeMs, y: growth };
     }).filter(pt => Number.isFinite(pt.x) && Number.isFinite(pt.y));
+  }
+
+  // Existing on-chain points only; rebalance values share the table's calculation.
+  function getRebalanceAndPriceChartPoints(points, dec2) {
+    const gld = [], slv = [], price = [];
+    if (!points.length) return { gld, slv, price };
+
+    const first = points[0];
+    const p0 = first.entry.P_now === undefined ? null : Number(first.entry.P_now) / (10 ** dec2);
+    const baseline = first.paxg + first.xaut;
+    const canCalculate = Number.isFinite(p0) && p0 > 0 &&
+      Number.isFinite(first.paxg) && Number.isFinite(first.xaut) &&
+      Number.isFinite(baseline) && baseline > 0;
+
+    for (const pt of points) {
+      if (!Number.isFinite(pt.timeMs)) continue;
+      const p = pt.entry.P_now === undefined ? null : Number(pt.entry.P_now) / (10 ** dec2);
+      if (Number.isFinite(p) && p > 0) price.push({ x: pt.timeMs, y: p });
+      const { rebalanceG, rebalanceS } = calculateCombinationMetrics(
+        p, pt.paxg, pt.xaut, p0, baseline, canCalculate
+      );
+      if (Number.isFinite(rebalanceG) && Number.isFinite(rebalanceS)) {
+        gld.push({ x: pt.timeMs, y: rebalanceG });
+        slv.push({ x: pt.timeMs, y: rebalanceS });
+      }
+    }
+    return { gld, slv, price };
   }
 
   // ============================================================
@@ -1239,6 +1300,25 @@
     } else {
       resizeCanvasToCSS(cValue);
       cValue.getContext("2d").clearRect(0, 0, cValue.width, cValue.height);
+    }
+
+    const chartPoints = getRebalanceAndPriceChartPoints(points, dec2);
+    if (chartPoints.gld.length) {
+      drawLineChart(cRebalance, [
+        { name: "GLD rebalance", color: "#1f77b4", dotted: true, points: chartPoints.gld },
+        { name: "SLV rebalance", color: "#2ca02c", dotted: true, points: chartPoints.slv }
+      ], 6);
+    } else {
+      resizeCanvasToCSS(cRebalance);
+      cRebalance.getContext("2d").clearRect(0, 0, cRebalance.width, cRebalance.height);
+    }
+    if (chartPoints.price.length) {
+      drawLineChart(cPrice, [
+        { name: "SLV per GLD", color: "#ff7a00", points: chartPoints.price }
+      ], 6);
+    } else {
+      resizeCanvasToCSS(cPrice);
+      cPrice.getContext("2d").clearRect(0, 0, cPrice.width, cPrice.height);
     }
 
     const reasonLabels = reasonItems.length ? reasonItems.map(x => x[0]) : ["No NoSwap"];
