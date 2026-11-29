@@ -33,6 +33,11 @@
     th { background:#fbfbfb; position: sticky; top: 0; z-index: 1; }
     .progress { height: 10px; background: #eee; border-radius: 999px; overflow: hidden; }
     .bar { height: 100%; width: 0%; background: #ff7a00; }
+    .rebalance-table { min-width: 1350px; }
+    .rebalance-table tr.growth-positive { background: #e9f8ed; }
+    .rebalance-table tr.growth-negative { background: #ffeded; }
+    .rebalance-table td.delta-positive { background: #087b33; color: #fff; font-weight: 900; }
+    .rebalance-table td.delta-negative { background: #b32020; color: #fff; font-weight: 900; }
   </style>
 </head>
 <body>
@@ -202,6 +207,29 @@
   </div>
 
   <div class="box">
+    <h3>GLD / SLV — Balance & Rebalance</h3>
+    <div class="small">Row 0 = first successful Equalize; row -1 is estimated by reversing its reported swap amounts (may be inaccurate for partial swaps or other transfers). Combination growth is a nominal token-unit metric, not USD profit or ROI.</div>
+    <div style="max-height:420px; overflow:auto; border:1px solid #eee; border-radius:12px; margin-top:10px;">
+      <table class="rebalance-table">
+        <thead><tr>
+          <th>row</th>
+          <th>Timestamp_UTC</th>
+          <th>p</th>
+          <th>GLD_balance</th>
+          <th>SLV_balance</th>
+          <th>delta_balance_GLD</th>
+          <th>delta_balance_SLV</th>
+          <th>GLD_rebalance</th>
+          <th>SLV_rebalance</th>
+          <th>combination_growth_%</th>
+          <th>txHash</th>
+        </tr></thead>
+        <tbody id="rebalanceTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="box">
     <label>Log</label>
     <pre id="log">[ready] Connect → Load Owner/Operator → Load Full History\n</pre>
   </div>
@@ -282,6 +310,7 @@
   const valLastEl = document.getElementById("valLast");
 
   const tbody = document.getElementById("tbody");
+  const rebalanceTbody = document.getElementById("rebalanceTbody");
 
   const cBalances = document.getElementById("cBalances");
   const cValue = document.getElementById("cValue");
@@ -742,6 +771,93 @@
   }
 
   // ============================================================
+  // Rebalance table (uses already-loaded history points only)
+  // ============================================================
+  function renderRebalanceTable(points, dec1, dec2, explorerBase) {
+    rebalanceTbody.innerHTML = "";
+    if (!points.length) return;
+
+    const first = points[0];
+    const g0 = first.paxg;
+    const s0 = first.xaut;
+    const p0 = first.entry.P_now === undefined ? null : Number(first.entry.P_now) / (10 ** dec2);
+    const baseline = g0 + s0;
+    const canCalculate = Number.isFinite(p0) && p0 > 0 &&
+      Number.isFinite(g0) && Number.isFinite(s0) && Number.isFinite(baseline) && baseline > 0;
+    const display = (x, decimals = 8) => Number.isFinite(x)
+      ? x.toLocaleString("en-US", { maximumFractionDigits: decimals }) : "-";
+
+    const rows = [];
+    // The first successful Equalize event contains requested input and actual reported output.
+    // Its pre-swap balances can only be reconstructed approximately from the post-swap point.
+    let beforeG = null, beforeS = null;
+    const eq = first.entry;
+    if (eq.type === "OK" && eq.isEqualizePhase && Number.isFinite(g0) && Number.isFinite(s0)) {
+      const inAmount = Number(formatTokenAmount(eq.amountIn, eq.soldToken1 ? dec1 : dec2));
+      const outAmount = Number(formatTokenAmount(eq.amountOut, eq.soldToken1 ? dec2 : dec1));
+      if (Number.isFinite(inAmount) && Number.isFinite(outAmount)) {
+        beforeG = eq.soldToken1 ? g0 + inAmount : g0 - outAmount;
+        beforeS = eq.soldToken1 ? s0 - outAmount : s0 + inAmount;
+        if (!Number.isFinite(beforeG) || !Number.isFinite(beforeS) || beforeG < 0 || beforeS < 0) {
+          beforeG = null;
+          beforeS = null;
+        }
+      }
+    }
+    rows.push({ index: -1, timeMs: first.timeMs, p: p0, g: beforeG, s: beforeS, tx: eq.txHash });
+    for (let i = 0; i < points.length; i++) {
+      const pt = points[i];
+      const price = pt.entry.P_now === undefined ? null : Number(pt.entry.P_now) / (10 ** dec2);
+      rows.push({ index: i, timeMs: pt.timeMs, p: price, g: pt.paxg, s: pt.xaut, tx: pt.entry.txHash });
+    }
+
+    for (const row of rows) {
+      const validBalances = Number.isFinite(row.g) && Number.isFinite(row.s);
+      const deltaG = validBalances && Number.isFinite(g0) ? row.g - g0 : null;
+      const deltaS = validBalances && Number.isFinite(s0) ? row.s - s0 : null;
+      const validPrice = canCalculate && Number.isFinite(row.p) && row.p > 0;
+      const denominator = validPrice ? p0 + row.p : null;
+      const rebalanceG = validBalances && validPrice && Number.isFinite(denominator) && denominator > 0
+        ? (row.p * row.g + row.s) / denominator : null;
+      const rebalanceS = Number.isFinite(rebalanceG) ? p0 * rebalanceG : null;
+      const growth = Number.isFinite(rebalanceG) && Number.isFinite(rebalanceS)
+        ? 100 * ((rebalanceG + rebalanceS) - baseline) / baseline : null;
+
+      const tr = document.createElement("tr");
+      if (Number.isFinite(growth)) {
+        if (growth > 0) tr.classList.add("growth-positive");
+        else if (growth < 0) tr.classList.add("growth-negative");
+      }
+      const timestamp = Number.isFinite(row.timeMs) ? new Date(row.timeMs).toISOString().replace("T", " ").slice(0, 19) : "-";
+      const columns = [
+        String(row.index), timestamp, display(row.p), display(row.g), display(row.s),
+        display(deltaG), display(deltaS), display(rebalanceG), display(rebalanceS),
+        display(growth, 6), row.tx ? row.tx.slice(0, 10) + "…" + row.tx.slice(-8) : "-"
+      ];
+      for (let j = 0; j < columns.length; j++) {
+        const td = document.createElement("td");
+        if (j === 10 && row.tx) {
+          const link = document.createElement("a");
+          link.href = explorerBase + row.tx;
+          link.target = "_blank";
+          link.rel = "noreferrer";
+          link.textContent = columns[j];
+          td.appendChild(link);
+        } else {
+          td.textContent = columns[j];
+        }
+        if ((j === 5 || j === 6) && Number.isFinite(deltaG) && Number.isFinite(deltaS)) {
+          if (deltaG > 0 && deltaS > 0) td.classList.add("delta-positive");
+          else if (deltaG < 0 && deltaS < 0) td.classList.add("delta-negative");
+        }
+        if (row.index === -1) td.title = "Estimated before the first Equalize (reconstructed from reported swap amounts)";
+        tr.appendChild(td);
+      }
+      rebalanceTbody.appendChild(tr);
+    }
+  }
+
+  // ============================================================
   // History loader (eth_getLogs, chunked)
   // ============================================================
   async function loadAllHistory() {
@@ -751,6 +867,7 @@
     runsFoundEl.textContent = "-";
     rangeInfoEl.textContent = "-";
     tbody.innerHTML = "";
+    rebalanceTbody.innerHTML = "";
 
     const runner = normAddr(runnerEl.value);
     const token1 = normAddr(token1El.value);
@@ -1157,6 +1274,8 @@
       }
       tbody.appendChild(tr);
     }
+
+    renderRebalanceTable(points, dec1, dec2, explorerBase);
 
     setProgress(100, "done");
     log(`Loaded history: ${filtered.length} runs from first Equalize block=${filtered[0].blockNumber}. Mode=${mode}.`);
