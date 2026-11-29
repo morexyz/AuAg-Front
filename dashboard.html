@@ -208,7 +208,7 @@
 
   <div class="box">
     <h3>GLD / SLV — Balance & Rebalance</h3>
-    <div class="small">Row 0 = first successful Equalize; row -1 is estimated by reversing its reported swap amounts (may be inaccurate for partial swaps or other transfers). Combination growth is a nominal token-unit metric, not USD profit or ROI.</div>
+    <div class="small">Before first Equalize — GLD ≈ <span id="initialGldBalance">-</span> | SLV ≈ <span id="initialSlvBalance">-</span></div>
     <div style="max-height:420px; overflow:auto; border:1px solid #eee; border-radius:12px; margin-top:10px;">
       <table class="rebalance-table">
         <thead><tr>
@@ -311,6 +311,8 @@
 
   const tbody = document.getElementById("tbody");
   const rebalanceTbody = document.getElementById("rebalanceTbody");
+  const initialGldBalanceEl = document.getElementById("initialGldBalance");
+  const initialSlvBalanceEl = document.getElementById("initialSlvBalance");
 
   const cBalances = document.getElementById("cBalances");
   const cValue = document.getElementById("cValue");
@@ -804,7 +806,8 @@
         }
       }
     }
-    rows.push({ index: -1, timeMs: first.timeMs, p: p0, g: beforeG, s: beforeS, tx: eq.txHash });
+    initialGldBalanceEl.textContent = display(beforeG);
+    initialSlvBalanceEl.textContent = display(beforeS);
     for (let i = 0; i < points.length; i++) {
       const pt = points[i];
       const price = pt.entry.P_now === undefined ? null : Number(pt.entry.P_now) / (10 ** dec2);
@@ -824,7 +827,7 @@
         ? 100 * ((rebalanceG + rebalanceS) - baseline) / baseline : null;
 
       const tr = document.createElement("tr");
-      if (Number.isFinite(growth)) {
+      if (row.index !== 0 && Number.isFinite(growth)) {
         if (growth > 0) tr.classList.add("growth-positive");
         else if (growth < 0) tr.classList.add("growth-negative");
       }
@@ -850,7 +853,6 @@
           if (deltaG > 0 && deltaS > 0) td.classList.add("delta-positive");
           else if (deltaG < 0 && deltaS < 0) td.classList.add("delta-negative");
         }
-        if (row.index === -1) td.title = "Estimated before the first Equalize (reconstructed from reported swap amounts)";
         tr.appendChild(td);
       }
       rebalanceTbody.appendChild(tr);
@@ -868,6 +870,8 @@
     rangeInfoEl.textContent = "-";
     tbody.innerHTML = "";
     rebalanceTbody.innerHTML = "";
+    initialGldBalanceEl.textContent = "-";
+    initialSlvBalanceEl.textContent = "-";
 
     const runner = normAddr(runnerEl.value);
     const token1 = normAddr(token1El.value);
