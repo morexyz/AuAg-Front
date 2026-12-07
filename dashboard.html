@@ -243,6 +243,34 @@
   </div>
 
   <div class="box">
+    <h3>Cumulative</h3>
+    <div class="muted">Hypothetical cumulative withdrawals only; no on-chain transfers. WithdrawalRate is displayed as a percentage. Historical swaps are not re-simulated.</div>
+    <div class="small" id="cumulativeStatus"></div>
+    <div style="max-height:420px; overflow:auto; border:1px solid #eee; border-radius:12px; margin-top:10px;">
+      <table class="rebalance-table">
+        <thead><tr>
+          <th>row</th>
+          <th>Timestamp_UTC</th>
+          <th>p</th>
+          <th>GLD*_balance</th>
+          <th>SLV*_balance</th>
+          <th>*delta_balance_GLD</th>
+          <th>*delta_balance_SLV</th>
+          <th>GLD*_rebalance</th>
+          <th>SLV*_rebalance</th>
+          <th>*combination_growth_%</th>
+          <th>txHash</th>
+          <th>WithdrawalRate</th>
+          <th>GLD_after_withdrawal</th>
+          <th>SLV_after_withdrawal</th>
+          <th>Growth_after_withdrawal_%</th>
+        </tr></thead>
+        <tbody id="cumulativeTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="box">
     <label>Log</label>
     <pre id="log">[ready] Connect → Load Owner/Operator → Load Full History\n</pre>
   </div>
@@ -324,6 +352,8 @@
 
   const tbody = document.getElementById("tbody");
   const rebalanceTbody = document.getElementById("rebalanceTbody");
+  const cumulativeTbody = document.getElementById("cumulativeTbody");
+  const cumulativeStatus = document.getElementById("cumulativeStatus");
   const initialGldBalanceEl = document.getElementById("initialGldBalance");
   const initialSlvBalanceEl = document.getElementById("initialSlvBalance");
 
@@ -943,6 +973,131 @@
   }
 
   // ============================================================
+  // Cumulative table (hypothetical withdrawals; original table is unchanged)
+  // ============================================================
+  function renderCumulativeTable(points, dec2, explorerBase) {
+    cumulativeTbody.innerHTML = "";
+    cumulativeStatus.textContent = "";
+    if (!points.length) return;
+
+    const first = points[0];
+    const g0 = first.paxg;
+    const s0 = first.xaut;
+    const p0 = first.entry.P_now === undefined ? null : Number(first.entry.P_now) / (10 ** dec2);
+    const baseline = g0 + s0;
+    const canCalculate = Number.isFinite(p0) && p0 > 0 &&
+      Number.isFinite(g0) && g0 >= 0 && Number.isFinite(s0) && s0 >= 0 &&
+      Number.isFinite(baseline) && baseline > 0;
+    const display = (x, decimals = 8) => Number.isFinite(x)
+      ? x.toLocaleString("en-US", { maximumFractionDigits: decimals }) : "-";
+
+    let previousG = g0, previousS = s0;
+    let previousAfterG = g0, previousAfterS = s0;
+    let stoppedReason = null;
+
+    for (let i = 0; i < points.length; i++) {
+      const pt = points[i];
+      const g = pt.paxg, s = pt.xaut;
+      const p = pt.entry.P_now === undefined ? null : Number(pt.entry.P_now) / (10 ** dec2);
+      let gStar = null, sStar = null, deltaG = null, deltaS = null;
+      let rebalanceG = null, rebalanceS = null, growth = null;
+      let rate = null, afterG = null, afterS = null, afterGrowth = null;
+
+      if (!stoppedReason) {
+        if (!canCalculate) {
+          stoppedReason = "invalid initial balances or first Equalize price";
+        } else if (!Number.isFinite(g) || g < 0 || !Number.isFinite(s) || s < 0 ||
+                   !Number.isFinite(p) || p <= 0) {
+          stoppedReason = "invalid historical balance or event price";
+        } else {
+          // Carry the previous row's entire cumulative effect, not just its last withdrawal.
+          const nextG = i === 0 ? g0 : g - (previousG - previousAfterG);
+          const nextS = i === 0 ? s0 : s - (previousS - previousAfterS);
+          if (!Number.isFinite(nextG) || nextG < 0 || !Number.isFinite(nextS) || nextS < 0) {
+            stoppedReason = "negative or nonfinite balance after cumulative withdrawals";
+          } else {
+            const metrics = calculateCombinationMetrics(p, nextG, nextS, p0, baseline, canCalculate);
+            if (!Number.isFinite(metrics.rebalanceG) || !Number.isFinite(metrics.rebalanceS) ||
+                !Number.isFinite(metrics.growth)) {
+              stoppedReason = "unavailable Rebalance or Growth calculation";
+            } else {
+              const nextRate = i > 0 && metrics.growth > 0.1
+                ? 0.1 / (100 + metrics.growth) : 0;
+              const nextAfterG = nextG * (1 - nextRate);
+              const nextAfterS = nextS * (1 - nextRate);
+              const postMetrics = calculateCombinationMetrics(
+                p, nextAfterG, nextAfterS, p0, baseline, canCalculate
+              );
+              if (!Number.isFinite(nextRate) || nextRate < 0 || nextRate > 1 ||
+                  !Number.isFinite(nextAfterG) || nextAfterG < 0 ||
+                  !Number.isFinite(nextAfterS) || nextAfterS < 0 ||
+                  !Number.isFinite(postMetrics.growth)) {
+                stoppedReason = "unavailable post-withdrawal calculation";
+              } else {
+                gStar = nextG;
+                sStar = nextS;
+                deltaG = nextG - g0;
+                deltaS = nextS - s0;
+                rebalanceG = metrics.rebalanceG;
+                rebalanceS = metrics.rebalanceS;
+                growth = metrics.growth;
+                rate = nextRate;
+                afterG = nextAfterG;
+                afterS = nextAfterS;
+                afterGrowth = postMetrics.growth;
+                previousG = g;
+                previousS = s;
+                previousAfterG = nextAfterG;
+                previousAfterS = nextAfterS;
+              }
+            }
+          }
+        }
+      }
+
+      if (stoppedReason && !cumulativeStatus.textContent) {
+        cumulativeStatus.textContent = "Simulation stopped at row " + i + ": " +
+          stoppedReason + ". This and subsequent rows have unavailable calculated values.";
+      }
+
+      const tr = document.createElement("tr");
+      if (i !== 0 && Number.isFinite(growth)) {
+        if (growth > 0) tr.classList.add("growth-positive");
+        else if (growth < 0) tr.classList.add("growth-negative");
+      }
+      const timestamp = Number.isFinite(pt.timeMs)
+        ? new Date(pt.timeMs).toISOString().replace("T", " ").slice(0, 19) : "-";
+      const tx = pt.entry.txHash;
+      const columns = [
+        String(i), timestamp, display(p), display(gStar), display(sStar),
+        display(deltaG), display(deltaS), display(rebalanceG), display(rebalanceS),
+        display(growth, 6), tx ? tx.slice(0, 10) + "…" + tx.slice(-8) : "-",
+        Number.isFinite(rate) ? display(rate * 100, 7) + "%" : "-",
+        display(afterG), display(afterS), display(afterGrowth, 6)
+      ];
+      for (let j = 0; j < columns.length; j++) {
+        const td = document.createElement("td");
+        if (j === 10 && tx) {
+          const link = document.createElement("a");
+          link.href = explorerBase + tx;
+          link.target = "_blank";
+          link.rel = "noreferrer";
+          link.textContent = columns[j];
+          td.appendChild(link);
+        } else {
+          td.textContent = columns[j];
+        }
+        if ((j === 5 || j === 6) && Number.isFinite(deltaG) && Number.isFinite(deltaS)) {
+          if (deltaG > 0 && deltaS > 0) td.classList.add("delta-positive");
+          else if (deltaG < 0 && deltaS < 0) td.classList.add("delta-negative");
+        }
+        tr.appendChild(td);
+      }
+      cumulativeTbody.appendChild(tr);
+    }
+  }
+
+  // ============================================================
   // History loader (eth_getLogs, chunked)
   // ============================================================
   async function loadAllHistory() {
@@ -953,6 +1108,8 @@
     rangeInfoEl.textContent = "-";
     tbody.innerHTML = "";
     rebalanceTbody.innerHTML = "";
+    cumulativeTbody.innerHTML = "";
+    cumulativeStatus.textContent = "";
     initialGldBalanceEl.textContent = "-";
     initialSlvBalanceEl.textContent = "-";
     valDeltaEl.textContent = "-";
@@ -1391,6 +1548,7 @@
     }
 
     renderRebalanceTable(points, dec1, dec2, explorerBase);
+    renderCumulativeTable(points, dec2, explorerBase);
 
     setProgress(100, "done");
     log(`Loaded history: ${filtered.length} runs from first Equalize block=${filtered[0].blockNumber}. Mode=${mode}.`);
