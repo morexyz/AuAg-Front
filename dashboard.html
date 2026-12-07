@@ -244,7 +244,7 @@
 
   <div class="box">
     <h3>Cumulative</h3>
-    <div class="muted">Hypothetical cumulative withdrawals only; no on-chain transfers. WithdrawalRate is displayed as a percentage. Historical swaps are not re-simulated.</div>
+    <div class="muted">Hypothetical signed balances may be negative; no on-chain transfers. WithdrawalRate is a percentage. Historical swaps are not re-simulated.</div>
     <div class="small" id="cumulativeStatus"></div>
     <div style="max-height:420px; overflow:auto; border:1px solid #eee; border-radius:12px; margin-top:10px;">
       <table class="rebalance-table">
@@ -1013,8 +1013,8 @@
           // Carry the previous row's entire cumulative effect, not just its last withdrawal.
           const nextG = i === 0 ? g0 : g - (previousG - previousAfterG);
           const nextS = i === 0 ? s0 : s - (previousS - previousAfterS);
-          if (!Number.isFinite(nextG) || nextG < 0 || !Number.isFinite(nextS) || nextS < 0) {
-            stoppedReason = "negative or nonfinite balance after cumulative withdrawals";
+          if (!Number.isFinite(nextG) || !Number.isFinite(nextS)) {
+            stoppedReason = "nonfinite balance after cumulative withdrawals";
           } else {
             const metrics = calculateCombinationMetrics(p, nextG, nextS, p0, baseline, canCalculate);
             if (!Number.isFinite(metrics.rebalanceG) || !Number.isFinite(metrics.rebalanceS) ||
@@ -1029,8 +1029,8 @@
                 p, nextAfterG, nextAfterS, p0, baseline, canCalculate
               );
               if (!Number.isFinite(nextRate) || nextRate < 0 || nextRate > 1 ||
-                  !Number.isFinite(nextAfterG) || nextAfterG < 0 ||
-                  !Number.isFinite(nextAfterS) || nextAfterS < 0 ||
+                  !Number.isFinite(nextAfterG) ||
+                  !Number.isFinite(nextAfterS) ||
                   !Number.isFinite(postMetrics.growth)) {
                 stoppedReason = "unavailable post-withdrawal calculation";
               } else {
