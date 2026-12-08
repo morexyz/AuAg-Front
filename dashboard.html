@@ -265,6 +265,7 @@
           <th>GLD_rebalance</th>
           <th>SLV_rebalance</th>
           <th>combination_growth_%</th>
+          <th>CGf2_%</th>
           <th>txHash</th>
         </tr></thead>
         <tbody id="rebalanceTbody"></tbody>
@@ -972,6 +973,10 @@
       const deltaG = validBalances && Number.isFinite(g0) ? row.g - g0 : null;
       const deltaS = validBalances && Number.isFinite(s0) ? row.s - s0 : null;
       const { rebalanceG, rebalanceS, growth } = calculateCombinationMetrics(row.p, row.g, row.s, p0, baseline, canCalculate);
+      const cgf2Denominator = canCalculate && validBalances && Number.isFinite(row.p) && row.p > 0
+        ? row.p * g0 + s0 : null;
+      const cgf2 = Number.isFinite(cgf2Denominator) && cgf2Denominator > 0
+        ? ((row.p * row.g + row.s) / cgf2Denominator - 1) * 100 : null;
 
       const tr = document.createElement("tr");
       if (row.index !== 0 && Number.isFinite(growth)) {
@@ -982,11 +987,11 @@
       const columns = [
         String(row.index), timestamp, display(row.p), display(row.g), display(row.s),
         display(deltaG), display(deltaS), display(rebalanceG), display(rebalanceS),
-        display(growth, 6), row.tx ? row.tx.slice(0, 10) + "…" + row.tx.slice(-8) : "-"
+        display(growth, 6), display(cgf2, 6), row.tx ? row.tx.slice(0, 10) + "…" + row.tx.slice(-8) : "-"
       ];
       for (let j = 0; j < columns.length; j++) {
         const td = document.createElement("td");
-        if (j === 10 && row.tx) {
+        if (j === 11 && row.tx) {
           const link = document.createElement("a");
           link.href = explorerBase + row.tx;
           link.target = "_blank";
