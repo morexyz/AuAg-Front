@@ -23,6 +23,9 @@
     canvas { width: 100%; height: 280px; border-radius: 12px; background: #fff; border: 1px solid #eee; }
     .cards { display:flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
     .card { flex: 1; min-width: 230px; border: 1px solid #eee; border-radius: 12px; padding: 10px; background: #fafafa; }
+    .cumulative-cards { flex-wrap: nowrap; gap: 6px; }
+    .cumulative-cards .card { min-width: 0; flex: 1 1 0; box-sizing: border-box; padding: 10px 6px; overflow-wrap: anywhere; }
+    @media (max-width: 700px) { .cumulative-empty { display: none; } }
     .big { font-size: 18px; font-weight: 1000; }
     .small { font-size: 12px; color:#666; }
     .pill { display:inline-block; padding: 3px 10px; border-radius: 999px; background:#eee; font-weight: 1000; }
@@ -162,6 +165,32 @@
           <div class="small">Latest Combination Growth</div>
           <div class="big" id="valLast">-</div>
           <div class="small">Nominal growth (%); not ROI</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col cumulative-empty" aria-hidden="true"></div>
+    <div class="col box">
+      <h3>Comulative Growth (%)</h3>
+      <div class="muted">Hypothetical Growth_after_withdrawal_% from the Cumulative table; not executable withdrawals or ROI.</div>
+      <canvas id="cCumulativeGrowth"></canvas>
+      <div class="cards cumulative-cards">
+        <div class="card">
+          <div class="small">Growth Change</div>
+          <div class="big" id="cumulativeGrowthChange">-</div>
+          <div class="small">Latest − row 0 (pp)</div>
+        </div>
+        <div class="card">
+          <div class="small">Latest Growth</div>
+          <div class="big" id="cumulativeLatestGrowth">-</div>
+          <div class="small">After withdrawal (%)</div>
+        </div>
+        <div class="card">
+          <div class="small">Relative Growth</div>
+          <div class="big" id="cumulativeRelativeGrowth">-</div>
+          <div class="small">Latest − previous (pp)</div>
         </div>
       </div>
     </div>
@@ -349,6 +378,9 @@
   const valDeltaEl = document.getElementById("valDelta");
   const valPctEl = document.getElementById("valPct");
   const valLastEl = document.getElementById("valLast");
+  const cumulativeGrowthChangeEl = document.getElementById("cumulativeGrowthChange");
+  const cumulativeLatestGrowthEl = document.getElementById("cumulativeLatestGrowth");
+  const cumulativeRelativeGrowthEl = document.getElementById("cumulativeRelativeGrowth");
 
   const tbody = document.getElementById("tbody");
   const rebalanceTbody = document.getElementById("rebalanceTbody");
@@ -359,6 +391,7 @@
 
   const cBalances = document.getElementById("cBalances");
   const cValue = document.getElementById("cValue");
+  const cCumulativeGrowth = document.getElementById("cCumulativeGrowth");
   const cRebalance = document.getElementById("cRebalance");
   const cPrice = document.getElementById("cPrice");
   const cReasons = document.getElementById("cReasons");
@@ -978,8 +1011,9 @@
   function renderCumulativeTable(points, dec2, explorerBase) {
     cumulativeTbody.innerHTML = "";
     cumulativeStatus.textContent = "";
-    if (!points.length) return;
+    if (!points.length) return [];
 
+    const cumulativeGrowthRows = [];
     const first = points[0];
     const g0 = first.paxg;
     const s0 = first.xaut;
@@ -1094,7 +1128,9 @@
         tr.appendChild(td);
       }
       cumulativeTbody.appendChild(tr);
+      cumulativeGrowthRows.push({ x: pt.timeMs, y: afterGrowth });
     }
+    return cumulativeGrowthRows;
   }
 
   // ============================================================
@@ -1110,6 +1146,11 @@
     rebalanceTbody.innerHTML = "";
     cumulativeTbody.innerHTML = "";
     cumulativeStatus.textContent = "";
+    cumulativeGrowthChangeEl.textContent = "-";
+    cumulativeLatestGrowthEl.textContent = "-";
+    cumulativeRelativeGrowthEl.textContent = "-";
+    resizeCanvasToCSS(cCumulativeGrowth);
+    cCumulativeGrowth.getContext("2d").clearRect(0, 0, cCumulativeGrowth.width, cCumulativeGrowth.height);
     initialGldBalanceEl.textContent = "-";
     initialSlvBalanceEl.textContent = "-";
     valDeltaEl.textContent = "-";
@@ -1548,7 +1589,27 @@
     }
 
     renderRebalanceTable(points, dec1, dec2, explorerBase);
-    renderCumulativeTable(points, dec2, explorerBase);
+    const cumulativeGrowthRows = renderCumulativeTable(points, dec2, explorerBase);
+    const cumulativeGrowthPoints = cumulativeGrowthRows.filter(pt =>
+      Number.isFinite(pt.x) && Number.isFinite(pt.y)
+    );
+    if (cumulativeGrowthPoints.length) {
+      drawLineChart(cCumulativeGrowth, [
+        { name: "Comulative Growth (%)", color: "#ff7a00", points: cumulativeGrowthPoints }
+      ], 2, "%");
+    }
+    const firstAfterGrowth = cumulativeGrowthRows[0]?.y;
+    const lastAfterGrowth = cumulativeGrowthRows[cumulativeGrowthRows.length - 1]?.y;
+    const previousAfterGrowth = cumulativeGrowthRows[cumulativeGrowthRows.length - 2]?.y;
+    if (Number.isFinite(firstAfterGrowth) && Number.isFinite(lastAfterGrowth)) {
+      cumulativeGrowthChangeEl.textContent = fmt(lastAfterGrowth - firstAfterGrowth, 4) + " pp";
+    }
+    if (Number.isFinite(lastAfterGrowth)) {
+      cumulativeLatestGrowthEl.textContent = fmt(lastAfterGrowth, 4) + "%";
+    }
+    if (Number.isFinite(lastAfterGrowth) && Number.isFinite(previousAfterGrowth)) {
+      cumulativeRelativeGrowthEl.textContent = fmt(lastAfterGrowth - previousAfterGrowth, 4) + " pp";
+    }
 
     setProgress(100, "done");
     log(`Loaded history: ${filtered.length} runs from first Equalize block=${filtered[0].blockNumber}. Mode=${mode}.`);
