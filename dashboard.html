@@ -172,7 +172,23 @@
   </div>
 
   <div class="row">
-    <div class="col cumulative-empty" aria-hidden="true"></div>
+    <div class="col box">
+      <h3>Cumulative Withdrawals (%)</h3>
+      <div class="muted">Simulated withdrawal rates; no on-chain transfers.</div>
+      <canvas id="cCumulativeWithdrawals"></canvas>
+      <div class="cards">
+        <div class="card">
+          <div class="small">Withdrawal Count</div>
+          <div class="big" id="withdrawalCount">-</div>
+          <div class="small">Number of withdrawals</div>
+        </div>
+        <div class="card">
+          <div class="small">Cumulative Withdrawals</div>
+          <div class="big" id="cumulativeWithdrawals">-</div>
+          <div class="small">Sum of withdrawal rates</div>
+        </div>
+      </div>
+    </div>
     <div class="col box">
       <h3>Comulative Growth (%)</h3>
       <div class="muted">Simulated post-withdrawal growth; not ROI.</div>
@@ -380,6 +396,8 @@
   const valDeltaEl = document.getElementById("valDelta");
   const valPctEl = document.getElementById("valPct");
   const valLastEl = document.getElementById("valLast");
+  const withdrawalCountEl = document.getElementById("withdrawalCount");
+  const cumulativeWithdrawalsEl = document.getElementById("cumulativeWithdrawals");
   const cumulativeGrowthChangeEl = document.getElementById("cumulativeGrowthChange");
   const cumulativeLatestGrowthEl = document.getElementById("cumulativeLatestGrowth");
   const cumulativeRelativeGrowthEl = document.getElementById("cumulativeRelativeGrowth");
@@ -393,6 +411,7 @@
 
   const cBalances = document.getElementById("cBalances");
   const cValue = document.getElementById("cValue");
+  const cCumulativeWithdrawals = document.getElementById("cCumulativeWithdrawals");
   const cCumulativeGrowth = document.getElementById("cCumulativeGrowth");
   const cRebalance = document.getElementById("cRebalance");
   const cPrice = document.getElementById("cPrice");
@@ -1134,9 +1153,25 @@
         tr.appendChild(td);
       }
       cumulativeTbody.appendChild(tr);
-      cumulativeGrowthRows.push({ x: pt.timeMs, y: afterGrowth });
+      cumulativeGrowthRows.push({ x: pt.timeMs, y: afterGrowth, withdrawalRate: rate });
     }
     return cumulativeGrowthRows;
+  }
+
+  function getCumulativeWithdrawalMetrics(rows) {
+    const points = [];
+    let count = 0, total = 0;
+    let complete = rows.length > 0;
+    for (const row of rows) {
+      if (!Number.isFinite(row.withdrawalRate)) {
+        complete = false;
+        break;
+      }
+      if (row.withdrawalRate > 0) count++;
+      total += row.withdrawalRate * 100;
+      if (Number.isFinite(row.x)) points.push({ x: row.x, y: total });
+    }
+    return { points, count: complete ? count : null, total: complete ? total : null };
   }
 
   // ============================================================
@@ -1152,6 +1187,10 @@
     rebalanceTbody.innerHTML = "";
     cumulativeTbody.innerHTML = "";
     cumulativeStatus.textContent = "";
+    withdrawalCountEl.textContent = "-";
+    cumulativeWithdrawalsEl.textContent = "-";
+    resizeCanvasToCSS(cCumulativeWithdrawals);
+    cCumulativeWithdrawals.getContext("2d").clearRect(0, 0, cCumulativeWithdrawals.width, cCumulativeWithdrawals.height);
     cumulativeGrowthChangeEl.textContent = "-";
     cumulativeLatestGrowthEl.textContent = "-";
     cumulativeRelativeGrowthEl.textContent = "-";
@@ -1596,6 +1635,16 @@
 
     renderRebalanceTable(points, dec1, dec2, explorerBase);
     const cumulativeGrowthRows = renderCumulativeTable(points, dec2, explorerBase);
+    const withdrawalMetrics = getCumulativeWithdrawalMetrics(cumulativeGrowthRows);
+    if (withdrawalMetrics.points.length) {
+      drawLineChart(cCumulativeWithdrawals, [
+        { name: "Cumulative Withdrawals (%)", color: "#ff7a00", points: withdrawalMetrics.points }
+      ], 2, "%");
+    }
+    if (Number.isFinite(withdrawalMetrics.count) && Number.isFinite(withdrawalMetrics.total)) {
+      withdrawalCountEl.textContent = String(withdrawalMetrics.count);
+      cumulativeWithdrawalsEl.textContent = fmt(withdrawalMetrics.total, 4) + "%";
+    }
     const cumulativeGrowthPoints = cumulativeGrowthRows.filter(pt =>
       Number.isFinite(pt.x) && Number.isFinite(pt.y)
     );
